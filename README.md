@@ -6,7 +6,9 @@ shows how low it will get before the next money arrives.
 
 Your data lives in plain [SuperDB](https://superdb.org) `.sup` files in a
 folder outside this repo: `--dir`, else `$PLIM_DIR`, else
-`$XDG_DATA_HOME/plim` (`~/.local/share/plim`).
+`$XDG_DATA_HOME/plim` (`~/.local/share/plim`). Set `PLIM_READONLY=1` to
+refuse every command that would save, e.g. for a folder mirrored from
+another source.
 
 ```sh
 go install github.com/chrismo/plimsoll/cmd/plim@latest

@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,7 +27,8 @@ type App struct {
 const usage = `usage: plim [--dir DIR] COMMAND [flags]
 
 Data lives in --dir, else $PLIM_DIR, else $XDG_DATA_HOME/plim
-(~/.local/share/plim). Dates are YYYY-MM-DD. Amounts are plain decimals,
+(~/.local/share/plim). Set PLIM_READONLY=1 to refuse every command
+that would save. Dates are YYYY-MM-DD. Amounts are plain decimals,
 negative for money going out: -1234.56. Every command takes --json, and
 all but open take --account when there is more than one account.
 
@@ -136,6 +138,13 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 
 func (c *ctx) load() ([]plan.Account, error) {
 	return store.Load(c.dir)
+}
+
+func (c *ctx) save(accounts []plan.Account) error {
+	if v := os.Getenv("PLIM_READONLY"); v != "" && v != "0" {
+		return errors.New("read-only because PLIM_READONLY is set; nothing was saved")
+	}
+	return store.Save(c.dir, accounts)
 }
 
 // Saving the returned slice saves changes made through the pointer.
@@ -258,7 +267,7 @@ func openCmd(c *ctx, args []string) error {
 		return fmt.Errorf("account %q already exists", name)
 	}
 	a := plan.Account{Name: name, Balance: cents, AsOf: date}
-	if err := store.Save(c.dir, append(accounts, a)); err != nil {
+	if err := c.save(append(accounts, a)); err != nil {
 		return err
 	}
 	out := accountJSON{a.Name, a.Balance.String(), day(a.AsOf)}
@@ -291,7 +300,7 @@ func balanceCmd(c *ctx, args []string) error {
 		return err
 	}
 	a.Balance, a.AsOf = cents, date
-	if err := store.Save(c.dir, accounts); err != nil {
+	if err := c.save(accounts); err != nil {
 		return err
 	}
 	out := accountJSON{a.Name, a.Balance.String(), day(a.AsOf)}
@@ -393,7 +402,7 @@ func addCmd(c *ctx, args []string) error {
 		}
 		return err
 	}
-	if err := store.Save(c.dir, accounts); err != nil {
+	if err := c.save(accounts); err != nil {
 		return err
 	}
 	return c.outputItem("added", it)
@@ -505,7 +514,7 @@ func editCmd(c *ctx, args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := store.Save(c.dir, accounts); err != nil {
+	if err := c.save(accounts); err != nil {
 		return err
 	}
 	return c.outputItem("edited", it)
@@ -651,7 +660,7 @@ func advanceCmd(c *ctx, args []string, verb string) error {
 	if err != nil {
 		return err
 	}
-	if err := store.Save(c.dir, accounts); err != nil {
+	if err := c.save(accounts); err != nil {
 		return err
 	}
 	var items []nextJSON

@@ -253,6 +253,35 @@ func TestPayMismatchSavesNothing(t *testing.T) {
 	}
 }
 
+func TestReadOnlyRefusesEveryWriteAndSavesNothing(t *testing.T) {
+	t.Setenv("PLIM_READONLY", "1")
+	writes := [][]string{
+		{"open", "savings"},
+		{"balance", "--amount", "1"},
+		{"add", "--desc", "Gym", "--amount", "-30", "--date", "2026-11-20"},
+		{"edit", "rent@2026-11-02", "--amount", "-1"},
+		{"pay", "rent@2026-11-02"},
+		{"skip", "rent@2026-11-02"},
+	}
+	for _, args := range writes {
+		dir := seed(t, checking())
+		fails(t, plim(t, dir, args...), 1, "PLIM_READONLY")
+		if !reflect.DeepEqual(load(t, dir), []plan.Account{checking()}) {
+			t.Errorf("plim %s changed data under PLIM_READONLY", args[0])
+		}
+	}
+
+	dir := seed(t, checking())
+	for _, args := range [][]string{{"accounts"}, {"ahead"}, {"afford", "10"}} {
+		ok(t, plim(t, dir, args...))
+	}
+}
+
+func TestReadOnlyZeroMeansOff(t *testing.T) {
+	t.Setenv("PLIM_READONLY", "0")
+	ok(t, plim(t, seed(t, checking()), "skip", "rent@2026-11-02"))
+}
+
 func TestPayNeedsAnItem(t *testing.T) {
 	fails(t, plim(t, seed(t, checking()), "pay"), 2, "item")
 }
