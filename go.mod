@@ -2,6 +2,8 @@ module github.com/chrismo/plimsoll
 
 go 1.27
 
+toolchain go1.27.2
+
 require github.com/superdb/super v0.4.0
 
 require (
