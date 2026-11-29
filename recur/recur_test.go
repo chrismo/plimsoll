@@ -137,36 +137,26 @@ func TestEveryEndDate(t *testing.T) {
 	expectDone(t, r)
 }
 
-// Issue #107 in cashew: monthly and yearly items stepped from the stored
-// date, so a date clamped in a short month became the new anchor.
-func TestMonthlyFromOriginDoesNotDriftAfterShortMonth(t *testing.T) {
+// Matches Cashew, drift included: a date clamped in a short month becomes
+// the new anchor (cashew issue #107).
+func TestMonthlyIgnoresOrigin(t *testing.T) {
+	r := mustNew(t, d(2026, 11, 28), "monthly", Options{Origin: d(2026, 7, 30)})
+	expectNext(t, r, d(2026, 12, 28), d(2027, 1, 28))
+}
+
+func TestMonthlyDriftsAfterShortMonth(t *testing.T) {
 	r := mustNew(t, d(2027, 2, 28), "monthly", Options{Origin: d(2027, 1, 31)})
-	expectNext(t, r, d(2027, 3, 31), d(2027, 4, 30), d(2027, 5, 31))
+	expectNext(t, r, d(2027, 3, 28), d(2027, 4, 28))
 }
 
-func TestMonthlyFromOriginHealsAlreadyDriftedDate(t *testing.T) {
-	r := mustNew(t, d(2027, 4, 28), "monthly", Options{Origin: d(2027, 1, 31)})
-	expectNext(t, r, d(2027, 4, 30), d(2027, 5, 31))
+func TestEveryNMonthsIgnoresOrigin(t *testing.T) {
+	r := mustNew(t, d(2027, 3, 28), "every 2 months", Options{Origin: d(2027, 1, 31)})
+	expectNext(t, r, d(2027, 5, 28), d(2027, 7, 28))
 }
 
-func TestEveryNMonthsFromOrigin(t *testing.T) {
-	r := mustNew(t, d(2027, 3, 31), "every 2 months", Options{Origin: d(2027, 1, 31)})
-	expectNext(t, r, d(2027, 5, 31), d(2027, 7, 31))
-}
-
-func TestYearlyFromOriginLeapDay(t *testing.T) {
+func TestYearlyIgnoresOrigin(t *testing.T) {
 	r := mustNew(t, d(2013, 2, 28), "yearly", Options{Origin: d(2012, 2, 29)})
-	expectNext(t, r, d(2014, 2, 28), d(2015, 2, 28), d(2016, 2, 29))
-}
-
-func TestMonthlyFromVeryOldOrigin(t *testing.T) {
-	r := mustNew(t, d(2300, 1, 31), "monthly", Options{Origin: d(1000, 1, 31)})
-	expectNext(t, r, d(2300, 2, 28))
-}
-
-func TestOriginAfterCurrentIsIgnored(t *testing.T) {
-	r := mustNew(t, d(2027, 1, 15), "monthly", Options{Origin: d(2027, 3, 31)})
-	expectNext(t, r, d(2027, 2, 15))
+	expectNext(t, r, d(2014, 2, 28), d(2015, 2, 28), d(2016, 2, 28))
 }
 
 func TestTwiceAWeek(t *testing.T) {

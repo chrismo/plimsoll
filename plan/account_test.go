@@ -198,14 +198,15 @@ func TestPayKeepsOriginSoUnevenSpacingHoldsItsRhythm(t *testing.T) {
 	assertDate(t, "origin", find(t, a, "t").Origin, mon)
 }
 
-func TestPayHealsShortMonthDrift(t *testing.T) {
+// Matches Cashew's drift (cashew issue #107).
+func TestPayDriftsAfterShortMonth(t *testing.T) {
 	jan31 := time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC)
 	a := newAccount(0, jan31, named("rent", jan31, -1, "monthly"))
 
 	_ = a.Pay(jan31, Ref{ID: "rent"})
 	assertDate(t, "feb", find(t, a, "rent").Date, time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC))
 	_ = a.Pay(jan31, Ref{ID: "rent", Expected: time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC)})
-	assertDate(t, "mar", find(t, a, "rent").Date, time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC))
+	assertDate(t, "mar", find(t, a, "rent").Date, time.Date(2026, 3, 28, 0, 0, 0, 0, time.UTC))
 }
 
 func TestPayStopsAtEndDate(t *testing.T) {

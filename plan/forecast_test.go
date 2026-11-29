@@ -137,16 +137,16 @@ func TestForecastHonorsItemEndDate(t *testing.T) {
 	})
 }
 
-func TestForecastStepsMonthlyFromOrigin(t *testing.T) {
+func TestForecastStepsMonthlyFromDateNotOrigin(t *testing.T) {
 	rent := Item{
-		Date:       time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC),
-		Origin:     time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC),
+		Date:       time.Date(2026, 3, 28, 0, 0, 0, 0, time.UTC),
+		Origin:     time.Date(2025, 12, 30, 0, 0, 0, 0, time.UTC),
 		Amount:     -100000,
 		Recurrence: "monthly",
 	}
 
 	a := Account{AsOf: rent.Date, Items: []Item{rent}}
-	days, err := a.Forecast(time.Date(2026, 4, 30, 0, 0, 0, 0, time.UTC))
+	days, err := a.Forecast(time.Date(2026, 5, 31, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestForecastStepsMonthlyFromOrigin(t *testing.T) {
 	for _, d := range days {
 		got = append(got, d.Date.Format("2006-01-02"))
 	}
-	if want := []string{"2026-02-28", "2026-03-31", "2026-04-30"}; !reflect.DeepEqual(got, want) {
+	if want := []string{"2026-03-28", "2026-04-28", "2026-05-28"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

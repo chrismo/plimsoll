@@ -12,7 +12,8 @@ import (
 )
 
 type Options struct {
-	// Origin is the first date of the series. Zero means the current date.
+	// Origin anchors "N times a ..." schedules; zero means the current date.
+	// Every other recurrence steps from the current date, as Cashew does.
 	Origin time.Time
 	// End is the last date the recurrence may land on. Zero means no end.
 	End time.Time
@@ -74,7 +75,7 @@ func parse(interval string, current, origin time.Time) (incrementer, error) {
 		if amount == 0 {
 			return neverInc{}, nil
 		}
-		return newEveryFrom(u, amount, current, origin), nil
+		return newEvery(u, amount, current), nil
 	}
 	if m := timesRe.FindStringSubmatch(interval); m != nil {
 		times, _ := strconv.Atoi(m[1])
@@ -94,9 +95,9 @@ func parse(interval string, current, origin time.Time) (incrementer, error) {
 	case "weekly":
 		return newEvery(days, 7, current), nil
 	case "monthly":
-		return newEveryFrom(months, 1, current, origin), nil
+		return newEvery(months, 1, current), nil
 	case "yearly", "annually":
-		return newEveryFrom(years, 1, current, origin), nil
+		return newEvery(years, 1, current), nil
 	case "never", "once":
 		return neverInc{}, nil
 	}
@@ -171,26 +172,6 @@ type every struct {
 
 func newEvery(u unit, amount int, start time.Time) *every {
 	return &every{unit: u, amount: amount, start: start}
-}
-
-// newEveryFrom counts month and year steps from the origin so its day of
-// month survives short months (31st -> Feb 28 -> Mar 31).
-func newEveryFrom(u unit, amount int, current, origin time.Time) *every {
-	if u == days || u == weeks || origin.IsZero() || origin.After(current) {
-		return newEvery(u, amount, current)
-	}
-	e := newEvery(u, amount, origin)
-	y1, m1, _ := origin.Date()
-	y2, m2, _ := current.Date()
-	unitMonths := amount
-	if u == years {
-		unitMonths = 12 * amount
-	}
-	e.steps = ((y2-y1)*12 + int(m2-m1)) / unitMonths
-	for e.current().After(current) {
-		e.steps--
-	}
-	return e
 }
 
 func (e *every) current() time.Time { return e.unit.add(e.start, e.amount*e.steps) }
